@@ -1,0 +1,12 @@
+=== 30 API 冒烟测试（run.sh solution, GET/POST /api/tickets/）===
+Thu Dec 31 18:19:00     2026
+
+--- GET /api/tickets/ （前 2 条结果截断）---
+{"count":200,"next":"http://127.0.0.1:8000/api/tickets/?page=2","previous":null,"results":[{"id":600,"title":"[DEMO-200] pagination jumps back to page 1","description":"Fictional demo ticket for local evaluation only.","status":"done","priority":"normal","submitter":23,"submitter_name":"Grace Xu","event_count":3,"created_at":"2026-12-31T10:18:22.145239Z","updated_at":"2026-12-31T10:18:22.145252Z"},{"id":599,"title":"[DEMO-199] notification badge never clears","description":"Fictional demo ticket for local evaluation only.","status":"done","priority":"high","submitter":19,"submitter_name":"Caro
+
+--- GET /api/tickets/?status=open count ---
+count = 56
+--- POST /api/tickets/ ---
+{"submitter":["Invalid pk \"1\" - object does not exist."]}
+--- POST /api/tickets/ (submitter=17) ---
+{"id":601,"title":"smoke test ticket","description":"","status":"open","priority":"normal","submitter":17,"submitter_name":"Alice Zhang","event_count":1,"created_at":"2026-12-31T10:19:11.978571Z","updated_at":"2026-12-31T10:19:11.978597Z"}

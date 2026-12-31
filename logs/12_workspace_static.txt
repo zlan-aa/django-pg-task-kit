@@ -1,0 +1,7 @@
+[FAIL] S1 list view batches FK access (select_related + prefetch_related) 
+[FAIL] S2 perform_create writes guarded by transaction.atomic - no atomic guard found
+[PASS] S3 models Member/Ticket/StatusEvent with status_events relation intact
+[PASS] S4 serializer contract (submitter_name/event_count/note) intact
+[PASS] S5 routes + seed command intact
+
+summary: 3 passed, 2 failed

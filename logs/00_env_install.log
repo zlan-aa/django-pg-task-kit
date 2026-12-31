@@ -1,0 +1,11 @@
+=== 00 环境检查 ===
+Thu Dec 31 18:14:32     2026
+client=29.10.2 server=29.10.2
+NAME                    IMAGE                COMMAND                   SERVICE   CREATED          STATUS                    PORTS
+django-pg-task-kit-db   postgres:16-alpine   "docker-entrypoint.s…"   db        16 seconds ago   Up 14 seconds (healthy)   0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+
+=== 01 pip 依赖安装 ===
+Django              4.2.30
+djangorestframework 3.16.1
+psycopg2-binary     2.9.10
+pytest              8.3.5

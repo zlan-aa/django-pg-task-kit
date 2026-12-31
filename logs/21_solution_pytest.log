@@ -1,0 +1,16 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-8.3.5, pluggy-1.7.0 -- C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\verifier
+collecting ... collected 8 items
+
+test_api.py::test_t1_create_ticket_writes_event_and_counter PASSED       [ 12%]
+test_api.py::test_t2_list_pagination PASSED                              [ 25%]
+test_api.py::test_t3_filter_by_status PASSED                             [ 37%]
+test_api.py::test_t4_retrieve_detail PASSED                              [ 50%]
+test_api.py::test_t5_update_status PASSED                                [ 62%]
+test_api.py::test_t6_delete_ticket_cascades PASSED                       [ 75%]
+test_api.py::test_t7_ticket_list_query_count_is_constant PASSED          [ 87%]
+test_api.py::test_t8_no_partial_writes_when_midwrite_fails PASSED        [100%]
+
+============================== 8 passed in 1.90s ==============================

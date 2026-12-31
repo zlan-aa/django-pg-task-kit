@@ -1,0 +1,196 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-8.3.5, pluggy-1.7.0 -- C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\verifier
+collecting ... collected 8 items
+
+test_api.py::test_t1_create_ticket_writes_event_and_counter PASSED       [ 12%]
+test_api.py::test_t2_list_pagination PASSED                              [ 25%]
+test_api.py::test_t3_filter_by_status PASSED                             [ 37%]
+test_api.py::test_t4_retrieve_detail PASSED                              [ 50%]
+test_api.py::test_t5_update_status PASSED                                [ 62%]
+test_api.py::test_t6_delete_ticket_cascades PASSED                       [ 75%]
+test_api.py::test_t7_ticket_list_query_count_is_constant FAILED          [ 87%]
+test_api.py::test_t8_no_partial_writes_when_midwrite_fails FAILED        [100%]
+
+================================== FAILURES ===================================
+_________________ test_t7_ticket_list_query_count_is_constant _________________
+
+client = <django.test.client.Client object at 0x00000247311DA250>
+member = <Member: Alice Demo>
+
+    def test_t7_ticket_list_query_count_is_constant(client, member):
+        """20 张工单、分页 10 行：查询数必须为常数级，而非 1 + 2N。"""
+        for i in range(20):
+            ticket = Ticket.objects.create(title='n{:02d}'.format(i), submitter=member)
+            StatusEvent.objects.create(ticket=ticket, to_status='open')
+    
+        with CaptureQueriesContext(connection) as ctx:
+            resp = client.get('/api/tickets/')
+    
+        assert resp.status_code == 200
+        data = resp.json()
+        # 修复不得改变响应内容
+        assert data['count'] == 20
+        assert len(data['results']) == 10
+        assert data['results'][0]['submitter_name'] == 'Alice Demo'
+        assert data['results'][0]['event_count'] == 1
+    
+        n_queries = len(ctx.captured_queries)
+>       assert n_queries <= LIST_QUERY_THRESHOLD, (
+            'list endpoint issued {} queries for 10 serialized rows '
+            '(threshold {}): N+1 defect present'.format(n_queries, LIST_QUERY_THRESHOLD)
+        )
+E       AssertionError: list endpoint issued 22 queries for 10 serialized rows (threshold 8): N+1 defect present
+E       assert 22 <= 8
+
+test_api.py:145: AssertionError
+________________ test_t8_no_partial_writes_when_midwrite_fails ________________
+
+client = <django.test.client.Client object at 0x00000247311DA580>
+member = <Member: Alice Demo>
+
+    def test_t8_no_partial_writes_when_midwrite_fails(client, member):
+        """note 超出 DB varchar(50)：三张表写入必须整体回滚，零脏数据。"""
+        member.ticket_count = 0
+        member.save()
+        events_before = StatusEvent.objects.count()
+        tickets_before = Ticket.objects.count()
+    
+        try:
+            resp = client.post(
+                '/api/tickets/',
+                payload(member.id, title='dirty-ticket', note='x' * 200),
+                content_type='application/json',
+            )
+            status_code = resp.status_code
+        except Exception:
+            status_code = 500  # test client re-raises unhandled view exceptions
+    
+        assert status_code >= 400
+>       assert not Ticket.objects.filter(title='dirty-ticket').exists(), (
+            'mid-write failure left a dirty ticket row: '
+            'writes are not wrapped in transaction.atomic'
+        )
+E       AssertionError: mid-write failure left a dirty ticket row: writes are not wrapped in transaction.atomic
+E       assert not True
+E        +  where True = exists()
+E        +    where exists = <QuerySet [<Ticket: dirty-ticket>]>.exists
+E        +      where <QuerySet [<Ticket: dirty-ticket>]> = filter(title='dirty-ticket')
+E        +        where filter = <django.db.models.manager.Manager object at 0x0000024730C385D0>.filter
+E        +          where <django.db.models.manager.Manager object at 0x0000024730C385D0> = Ticket.objects
+
+test_api.py:171: AssertionError
+------------------------------ Captured log call ------------------------------
+ERROR    django.request:log.py:246 Internal Server Error: /api/tickets/
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+psycopg2.errors.StringDataRightTruncation: value too long for type character varying(50)
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\views\decorators\csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\generics.py", line 246, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\rest_framework\mixins.py", line 19, in create
+    self.perform_create(serializer)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\workspace\tickets\views.py", line 28, in perform_create
+    StatusEvent.objects.create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        ticket=ticket,
+        ^^^^^^^^^^^^^^
+    ...<2 lines>...
+        note=note,
+        ^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\query.py", line 660, in create
+    obj.save(force_insert=True, using=self.db)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\base.py", line 814, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\base.py", line 877, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\base.py", line 1020, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, fields, returning_fields, raw
+    )
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\base.py", line 1061, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\query.py", line 1810, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1822, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\Administrator\.clawhunt-glm\work\django-pg-task-kit\.venv\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+django.db.utils.DataError: value too long for type character varying(50)
+=========================== short test summary info ===========================
+FAILED test_api.py::test_t7_ticket_list_query_count_is_constant - AssertionEr...
+FAILED test_api.py::test_t8_no_partial_writes_when_midwrite_fails - Assertion...
+========================= 2 failed, 6 passed in 1.99s =========================

@@ -1,0 +1,13 @@
+[run] starting solution dev server on http://0.0.0.0:8000 ...
+Performing system checks...
+
+System check identified no issues (0 silenced).
+December 31, 2026 - 18:18:58
+Django version 4.2.30, using settings 'config.settings'
+Starting development server at http://0.0.0.0:8000/
+Quit the server with CTRL-BREAK.
+
+[31/Dec/2026 18:19:00] "GET /api/tickets/ HTTP/1.1" 200 3254
+[31/Dec/2026 18:19:01] "GET /api/tickets/?status=open HTTP/1.1" 200 3211
+[31/Dec/2026 18:19:01] "POST /api/tickets/ HTTP/1.1" 400 59
+[31/Dec/2026 18:19:11] "POST /api/tickets/ HTTP/1.1" 201 239

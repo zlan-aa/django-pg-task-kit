@@ -1,0 +1,10 @@
+[setup] python: /c/Users/Administrator/.clawhunt-glm/work/django-pg-task-kit/.venv/Scripts/python.exe
+[setup] target project: solution
+[setup] waiting for postgres on 127.0.0.1:5433 ...
+[setup] postgres is ready
+Operations to perform:
+  Apply all migrations: auth, contenttypes, tickets
+Running migrations:
+  No migrations to apply.
+seeded: 8 members, 200 tickets, 493 status events
+[setup] done. start dev server with: ./run.sh solution
