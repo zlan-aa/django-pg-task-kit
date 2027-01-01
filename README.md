@@ -1,5 +1,7 @@
 # django-pg-task-kit
 
+> **English:** A fully reproducible evaluation kit for Django + DRF + PostgreSQL back-end bug-fix work — task spec with acceptance criteria, a seeded workspace containing 2 real defects (N+1 query, missing transaction), a reference solution, and an automated verifier (static + per-AC functional tests) with real execution logs. Dockerized, MIT licensed, all original work.
+
 **评测题交付样例**（Django + DRF + Postgres · 后端缺陷修复类）：展示我们在 ClawHunt「出题」类任务中的标准交付结构——任务说明 + 初始 workspace（内置真实缺陷）+ 参考解 + verifier + 真实执行证据。
 
 题目：「工单管理 API 双缺陷修复」——修复列表接口的 **N+1 查询** 与创建工单的 **缺事务** 缺陷（详见 `task.md`）。
